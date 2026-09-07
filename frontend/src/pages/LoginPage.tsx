@@ -1,0 +1,165 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { motion } from 'framer-motion';
+import { Heart, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { useAuthStore } from '@/store/authStore';
+import { authService } from '@/services/authService';
+import { useToast } from '@/components/ui/toaster';
+
+const loginSchema = z.object({
+  email: z.string().email('Please enter a valid email'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
+});
+
+type LoginFormData = z.infer<typeof loginSchema>;
+
+export default function LoginPage() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const { login } = useAuthStore();
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+  });
+
+  const onSubmit = async (data: LoginFormData) => {
+    setIsLoading(true);
+    try {
+      const response = await authService.login(data as any);
+      login(response.user, response.accessToken, response.refreshToken);
+      toast({
+        title: 'Welcome back!',
+        description: 'You have been logged in successfully.',
+        variant: 'success',
+      });
+      navigate('/dashboard');
+    } catch (error: any) {
+      toast({
+        title: 'Login failed',
+        description: error.response?.data?.message || 'Invalid email or password',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex">
+      {/* Left Side - Form */}
+      <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="w-full max-w-md"
+        >
+          <Link to="/" className="inline-flex items-center gap-3 mb-8">
+            <Heart className="w-8 h-8 text-brand-primary" />
+            <span className="font-display font-bold text-2xl gradient-text">CuraAI</span>
+          </Link>
+
+          <h1 className="text-3xl font-display font-bold mb-2">Welcome back</h1>
+          <p className="text-muted-foreground mb-8">
+            Sign in to continue your health journey
+          </p>
+
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div>
+              <label className="text-sm font-medium mb-2 block">Email</label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  {...register('email')}
+                  type="email"
+                  placeholder="you@example.com"
+                  className="pl-10"
+                />
+              </div>
+              {errors.email && (
+                <p className="text-sm text-destructive mt-1">{errors.email.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="text-sm font-medium mb-2 block">Password</label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  {...register('password')}
+                  type={showPassword ? 'text' : 'password'}
+                  placeholder="Enter your password"
+                  className="pl-10 pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="text-sm text-destructive mt-1">{errors.password.message}</p>
+              )}
+            </div>
+
+            <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
+              {isLoading ? 'Signing in...' : 'Sign In'}
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </form>
+
+          <p className="text-center text-sm text-muted-foreground mt-8">
+            Don't have an account?{' '}
+            <Link to="/register" className="text-brand-primary font-medium hover:underline">
+              Create one
+            </Link>
+          </p>
+        </motion.div>
+      </div>
+
+      {/* Right Side - Hero */}
+      <div className="hidden lg:flex flex-1 hero-gradient items-center justify-center p-12 relative overflow-hidden">
+        <div className="absolute inset-0 bg-black/10"></div>
+        <div className="relative text-white text-center max-w-md">
+          <h2 className="text-4xl font-display font-bold mb-4">
+            Your Health, Reimagined
+          </h2>
+          <p className="text-lg text-white/90 mb-8">
+            AI-powered healthcare in your language, available 24/7.
+          </p>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4">
+              <div className="text-2xl font-bold">50K+</div>
+              <div className="text-sm text-white/80">Active Users</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4">
+              <div className="text-2xl font-bold">500+</div>
+              <div className="text-sm text-white/80">Verified Doctors</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4">
+              <div className="text-2xl font-bold">10+</div>
+              <div className="text-sm text-white/80">Languages</div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4">
+              <div className="text-2xl font-bold">24/7</div>
+              <div className="text-sm text-white/80">AI Support</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

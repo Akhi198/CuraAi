@@ -1,0 +1,413 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// === USER MODELS ===
+
+enum UserRole {
+  PATIENT
+  DOCTOR
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  VERIFIED
+  ONBOARDING
+}
+
+model User {
+  id            String        @id @default(uuid())
+  name          String
+  email         String        @unique
+  password      String
+  role          UserRole      @default(PATIENT)
+  accountStatus AccountStatus @default(ACTIVE)
+  phoneNumber   String
+  dateOfBirth   DateTime?
+  gender        String?
+  address       String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  abhaId        String?       @unique
+  lastLogin     DateTime?
+  refreshToken  String?
+  resetToken    String?
+  resetTokenExp DateTime?
+  // Relationships
+  appointments    Appointment[]
+  prescriptions   Prescription[]
+  medicalRecords  MedicalRecord[]
+  conversations   Conversation[]
+  reviews         Review[]
+  notifications   Notification[]
+  abhaProfile     ABHAProfile?
+  refreshTokens   RefreshToken[]
+  doctorProfile   Doctor?
+  consultations   Consultation[]
+
+  @@index([email])
+  @@index([abhaId])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+}
+
+// === MEDICAL PROVIDER MODELS ===
+
+enum SpecialistType {
+  GENERAL_PRACTITIONER
+  CARDIOLOGIST
+  NEUROLOGIST
+  PULMONOLOGIST
+  DERMATOLOGIST
+  ORTHOPEDIST
+  PSYCHIATRIST
+  ONCOLOGIST
+  PEDIATRICIAN
+  GYNECOLOGIST
+  OPHTHALMOLOGIST
+  OTORHINOLARYNGOLOGIST
+  UROLOGIST
+  NEUROSURGEON
+  CARDIOVASCURGEON
+  NEPHROLOGIST
+  GASTROENTEROLOGIST
+  ENDOCRINOLOGIST
+  HEMATOLOGIST
+  INFECTIOLOGIST
+  RHEUMATOLOGIST
+  ANESTHESIOLOGIST
+}
+
+enum ConsultationType {
+  VIDEO
+  PHYSICAL
+  CHAT
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum AvailabilityStatus {
+  AVAILABLE
+  BUSY
+  UNAVAILABLE
+}
+
+model Doctor {
+  id                 String              @id @default(uuid())
+  userId             String              @unique
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialization     SpecialistType
+  yearsOfExperience  Int
+  languages          String[]            @default([])
+  fees               Decimal
+  hospitalName       String
+  bio                String?
+  qualifications     String?
+  consultationType   ConsultationType    @default(VIDEO)
+  availabilityStatus AvailabilityStatus  @default(AVAILABLE)
+  rating             Decimal             @default(0)
+  totalReviews       Int                 @default(0)
+  profileImage       String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  appointments       Appointment[]
+  consultations      Consultation[]
+  prescriptions      Prescription[]
+  reviews            Review[]
+
+  @@index([userId])
+  @@index([specialization])
+}
+
+model Hospital {
+  id            String   @id @default(uuid())
+  name          String
+  address       String
+  city          String
+  state         String
+  country       String
+  postalCode    String
+  phone         String
+  website       String?
+  rating        Decimal  @default(0)
+  beds          Int
+  bedsAvailable Int
+  emergency     Boolean  @default(false)
+  services      String[] @default([])
+  latitude      Float?
+  longitude     Float?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// === APPOINTMENT MODELS ===
+
+model Appointment {
+  id               String            @id @default(uuid())
+  patientId        String
+  patient          User              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId         String
+  doctor           Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  appointmentType  ConsultationType
+  startTime        DateTime
+  endTime          DateTime
+  status           AppointmentStatus @default(PENDING)
+  reason           String?
+  symptoms         String?
+  notes            String?
+  videoUrl         String?
+  rating           Decimal?          @default(0)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  cancelledAt      DateTime?
+  cancelledReason  String?
+  consultation     Consultation?
+  prescription     Prescription?
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([startTime])
+  @@index([status])
+}
+
+model Consultation {
+  id                     String            @id @default(uuid())
+  appointmentId          String            @unique
+  appointment            Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patientId              String
+  patient                User              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId               String
+  doctor                 Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  startTime              DateTime
+  endTime                DateTime?
+  duration               Int
+  status                 AppointmentStatus @default(COMPLETED)
+  videoUrl               String?
+  recordingUrl           String?
+  assessment             Json?
+  symptoms               String?
+  diagnosis              String?
+  prescribedMedications  String?
+
+  @@index([appointmentId])
+  @@index([patientId])
+  @@index([doctorId])
+}
+
+// === MEDICAL RECORDS MODELS ===
+
+model MedicalRecord {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  description     String?
+  type            String
+  source          String?
+  fileUrl         String?
+  metadata        Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  relatedRecordId String?
+
+  @@index([userId])
+}
+
+model Prescription {
+  id             String        @id @default(uuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doctorId       String
+  doctor         Doctor        @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  appointmentId  String?       @unique
+  appointment    Appointment?  @relation(fields: [appointmentId], references: [id])
+  title          String
+  description    String
+  medications    String[]
+  instructions   String
+  startDate      DateTime
+  endDate        DateTime
+  status         String        @default("ACTIVE")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([userId])
+  @@index([doctorId])
+}
+
+// === CONVERSATION / SESSION MODELS ===
+
+enum ConversationType {
+  SYMPTOM_CHECK
+  CONSULTATION
+  FOLLOW_UP
+  MEDICATION_REVIEW
+}
+
+model Conversation {
+  id                       String           @id @default(uuid())
+  userId                   String
+  user                     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type                     ConversationType
+  title                    String
+  symptoms                 String?
+  assessment               Json?
+  conditions               Json?
+  confidenceScore          Decimal?
+  riskLevel                String?
+  recommendedSpecialist    SpecialistType?
+  recommendedTests         String?
+  disclaimerProvided       Boolean          @default(false)
+  language                 String           @default("en")
+  startedAt                DateTime         @default(now())
+  endedAt                  DateTime?
+  summary                  String?
+  createdAt                DateTime         @default(now())
+  updatedAt                DateTime         @updatedAt
+  messages                 ConversationMessage[]
+
+  @@index([userId])
+  @@index([type])
+}
+
+model ConversationMessage {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String
+  content        String
+  language       String       @default("en")
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId])
+}
+
+// === ABHA / ABDM MODELS ===
+
+enum HealthRecordType {
+  LAB_RESULTS
+  PRESCRIPTION
+  DIAGNOSIS
+  VITAL_SIGNS
+  PROCEDURE
+  IMAGING
+  ONCOLOGY
+}
+
+model ABHAProfile {
+  id                 String         @id @default(uuid())
+  userId             String         @unique
+  user               User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  abhaId             String         @unique
+  phoneNumber        String
+  verified           Boolean        @default(false)
+  consentManagement  Json?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  lastSyncedAt       DateTime?
+  healthRecords      HealthRecord[]
+
+  @@index([abhaId])
+  @@index([userId])
+}
+
+model HealthRecord {
+  id              String           @id @default(uuid())
+  abhaProfileId   String
+  abhaProfile     ABHAProfile      @relation(fields: [abhaProfileId], references: [id], onDelete: Cascade)
+  type            HealthRecordType
+  title           String
+  description     String?
+  fileUrl         String?
+  fileName        String?
+  storageProvider String
+  storagePath     String
+  metadata        Json?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  consentGiven    Boolean          @default(false)
+  sharedWith      String[]         @default([])
+
+  @@index([abhaProfileId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+// === REVIEW / FEEDBACK MODELS ===
+
+model Review {
+  id        String   @id @default(uuid())
+  patientId String
+  patient   User     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId  String
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  rating    Int
+  title     String
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([patientId])
+  @@index([doctorId])
+}
+
+// === NOTIFICATIONS ===
+
+enum NotificationType {
+  APPOINTMENT_REMINDER
+  CONSULTATION_RESULT
+  MEDICATION_REMINDER
+  DOCTOR_REVIEW
+  SYSTEM_UPDATE
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        NotificationType
+  title       String
+  message     String
+  relatedId   String?
+  relatedType String?
+  read        Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([userId])
+  @@index([read])
+}
+
+// === SYSTEM SETTINGS ===
+
+model SystemSetting {
+  key         String   @id
+  value       String
+  description String?
+  category    String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
