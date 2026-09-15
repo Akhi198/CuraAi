@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags, ApiQuery } from '@nestjs/swagger';
 import { DoctorsService } from './doctors.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { SpecialistType, AvailabilityStatus } from '@prisma/client';
 import { ResponseInterceptorImpl } from '../../common/interceptors/response.interceptor';
 

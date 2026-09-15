@@ -5,6 +5,7 @@ import { Star, MapPin, Clock, Award, Languages as LanguagesIcon, Video, Building
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { doctorService } from '@/services/doctorService';
+import { GoogleMapView } from '@/components/shared/GoogleMapView';
 
 export default function DoctorDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -137,6 +138,24 @@ export default function DoctorDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Hospital Location on Google Maps */}
+      <Card>
+        <CardContent className="p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-rose-500" />
+              Hospital / Clinic Location
+            </h2>
+            <span className="text-sm text-muted-foreground">{doctor.hospitalName}</span>
+          </div>
+          <GoogleMapView
+            location={`${doctor.hospitalName}, Delhi NCR`}
+            title={`${doctor.user?.name}'s Clinic at ${doctor.hospitalName}`}
+            height="300px"
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }

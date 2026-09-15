@@ -24,7 +24,7 @@ export class AuthService {
     }
 
     // Hash password
-    const saltOrRounds = this.configService.get<number>('SALT_ROUNDS') || 12;
+    const saltOrRounds = Number(this.configService.get('SALT_ROUNDS')) || 12;
     const hashedPassword = await bcrypt.hash(registerDto.password, saltOrRounds);
 
     // Create user
@@ -202,7 +202,7 @@ export class AuthService {
     }
 
     // Hash new password
-    const saltOrRounds = this.configService.get<number>('SALT_ROUNDS') || 12;
+    const saltOrRounds = Number(this.configService.get('SALT_ROUNDS')) || 12;
     const hashedPassword = await bcrypt.hash(body.newPassword, saltOrRounds);
 
     // Update password

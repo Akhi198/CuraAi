@@ -21,9 +21,24 @@ export class ResponseInterceptorImpl<T> implements NestInterceptor {
             count: data.length,
           };
         }
-        if (data && typeof data === 'object' && !Array.isArray(data) && data.data) {
-          // Already has data property (nested object) - pass through as-is
-          return data;
+        if (data && typeof data === 'object' && !Array.isArray(data)) {
+          // Normalize paginated lists (e.g. { records, total }, { appointments, total }, { doctors, total })
+          const list = data.records || data.appointments || data.doctors;
+          if (Array.isArray(list)) {
+            return {
+              status: 'success',
+              statusCode,
+              data: list,
+              total: data.total ?? list.length,
+              page: data.page ?? 1,
+              limit: data.limit ?? list.length,
+              totalPages: data.totalPages ?? 1,
+            };
+          }
+
+          if (data.data) {
+            return data;
+          }
         }
         return {
           status: 'success',

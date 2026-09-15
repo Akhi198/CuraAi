@@ -47,7 +47,11 @@ export default function LoginPage() {
     } catch (error: any) {
       toast({
         title: 'Login failed',
-        description: error.response?.data?.message || 'Invalid email or password',
+        description:
+          error.response?.data?.message ||
+          (error.code === 'ERR_NETWORK' || !error.response
+            ? 'Cannot connect to server. Ensure backend is running.'
+            : 'Invalid email or password'),
         variant: 'destructive',
       });
     } finally {

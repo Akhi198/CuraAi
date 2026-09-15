@@ -22,10 +22,15 @@ async function bootstrap() {
   // CORS
   const corsOrigins = process.env.CORS_ORIGINS
     ? process.env.CORS_ORIGINS.split(',')
-    : ['http://localhost:5173', 'http://localhost:3000'];
+    : [
+        'http://localhost:5173',
+        'http://localhost:3000',
+        'http://192.168.56.1:5173',
+        'http://192.168.1.58:5173',
+      ];
 
   app.enableCors({
-    origin: corsOrigins,
+    origin: true, // Allow all origins in dev; restrict in production
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
@@ -64,9 +69,9 @@ async function bootstrap() {
 
   // Start server
   const port = process.env.PORT || 3000;
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
 
-  console.log(`🏥 CuraAI Backend running on http://localhost:${port}`);
+  console.log(`🏥 CuraAI Backend running on http://0.0.0.0:${port}`);
   console.log(`📚 API documentation: http://localhost:${port}/api/docs`);
 }
 

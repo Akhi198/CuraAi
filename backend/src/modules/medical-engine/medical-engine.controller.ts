@@ -1,7 +1,7 @@
 import { Controller, Post, Body, Get, Query, UseGuards, UseInterceptors } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { MedicalEngineService } from './medical-engine.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ResponseInterceptorImpl } from '../../common/interceptors/response.interceptor';
 
 @ApiTags('medical-engine')

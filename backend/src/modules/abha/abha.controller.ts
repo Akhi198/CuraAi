@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Patch, Body, Query, UseGuards, UseInterceptors, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ABHAService } from './abha.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ResponseInterceptorImpl } from '../../common/interceptors/response.interceptor';
 
 @ApiTags('abha')

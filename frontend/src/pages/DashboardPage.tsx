@@ -10,6 +10,8 @@ import {
   Activity,
   Shield,
   Stethoscope,
+  Mic,
+  Sparkles,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,12 +19,12 @@ import { useAuthStore } from '@/store/authStore';
 
 const quickActions = [
   {
-    icon: Bot,
-    title: 'AI Consultation',
-    description: 'Get instant health assessment',
-    link: '/ai-consultation',
-    color: 'text-brand-primary',
-    bgColor: 'bg-brand-primary/10',
+    icon: Mic,
+    title: 'Hume Voice Doctor',
+    description: 'Voice disease prediction & triage',
+    link: '/ai-consultation?mode=voice',
+    color: 'text-purple-500',
+    bgColor: 'bg-purple-500/10',
   },
   {
     icon: Calendar,
@@ -177,20 +179,33 @@ export default function DashboardPage() {
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2"></div>
               <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2"></div>
               <div className="relative">
-                <div className="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center mb-6">
-                  <Bot className="w-7 h-7" />
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                    <Mic className="w-7 h-7" />
+                  </div>
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white/20 text-white backdrop-blur-sm flex items-center gap-1.5 border border-white/30">
+                    <Sparkles className="w-3 h-3" /> Hume EVI Powered
+                  </span>
                 </div>
-                <h2 className="text-2xl font-bold mb-2">AI Health Assistant</h2>
+                <h2 className="text-2xl font-bold mb-2">Hume Voice AI Doctor</h2>
                 <p className="text-white/90 mb-6">
-                  Describe your symptoms and get an instant health assessment.
-                  Available in 10+ languages.
+                  Speak naturally to our empathic AI doctor. Get real-time voice responses,
+                  instant symptom tracking, disease probability predictions, and doctor referrals.
                 </p>
-                <Link to="/ai-consultation">
-                  <Button variant="secondary" size="lg" className="gap-2">
-                    Start Consultation
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
+                <div className="flex flex-wrap gap-3">
+                  <Link to="/ai-consultation?mode=voice">
+                    <Button variant="secondary" size="lg" className="gap-2 shadow-lg">
+                      <Mic className="w-4 h-4 text-primary" />
+                      Start Voice Consultation
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </Link>
+                  <Link to="/ai-consultation?mode=chat">
+                    <Button variant="outline" size="lg" className="bg-white/10 hover:bg-white/20 text-white border-white/30">
+                      Text Chat
+                    </Button>
+                  </Link>
+                </div>
               </div>
             </CardContent>
           </Card>

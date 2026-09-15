@@ -237,7 +237,116 @@ async function main() {
     });
   }
 
-  console.log('✅ Database seeded successfully!');
+  // Find all patients to assign records to (including test patient and any registered user)
+  const allPatients = await prisma.user.findMany({
+    where: { role: UserRole.PATIENT },
+  });
+
+  const allDoctors = await prisma.doctor.findMany({
+    include: { user: true },
+  });
+
+  for (const patient of allPatients) {
+    // Add Medical Records
+    const sampleRecords = [
+      {
+        title: 'Complete Blood Count (CBC)',
+        description: 'Routine blood panel - Normal WBC, RBC and Hemoglobin levels.',
+        type: 'Lab Report',
+        source: 'Apollo Diagnostics',
+        fileUrl: 'https://example.com/reports/cbc.pdf',
+      },
+      {
+        title: 'Chest X-Ray (PA View)',
+        description: 'Clear lung fields, normal cardiothoracic ratio.',
+        type: 'Imaging',
+        source: 'Fortis Radiology',
+        fileUrl: 'https://example.com/reports/chest-xray.pdf',
+      },
+      {
+        title: 'Cardiology Consultation Prescription',
+        description: 'Prescribed Atorvastatin 10mg daily and lifestyle modifications.',
+        type: 'Prescription',
+        source: 'Dr. Rajesh Kumar',
+        fileUrl: 'https://example.com/reports/rx-cardio.pdf',
+      },
+      {
+        title: 'Lipid Profile Report',
+        description: 'Cholesterol: 185 mg/dL, HDL: 48 mg/dL, Triglycerides: 140 mg/dL.',
+        type: 'Lab Report',
+        source: 'Medanta Labs',
+        fileUrl: 'https://example.com/reports/lipid.pdf',
+      },
+    ];
+
+    for (const rec of sampleRecords) {
+      const existing = await prisma.medicalRecord.findFirst({
+        where: { userId: patient.id, title: rec.title },
+      });
+      if (!existing) {
+        await prisma.medicalRecord.create({
+          data: {
+            userId: patient.id,
+            ...rec,
+          },
+        });
+      }
+    }
+
+    // Add Appointments if doctors exist
+    if (allDoctors.length > 0) {
+      const doc1 = allDoctors[0];
+      const doc2 = allDoctors[1] || allDoctors[0];
+
+      const existingAppt = await prisma.appointment.findFirst({
+        where: { patientId: patient.id },
+      });
+
+      if (!existingAppt) {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setHours(10, 0, 0, 0);
+
+        const tomorrowEnd = new Date(tomorrow);
+        tomorrowEnd.setHours(10, 30, 0, 0);
+
+        const nextWeek = new Date();
+        nextWeek.setDate(nextWeek.getDate() + 5);
+        nextWeek.setHours(14, 0, 0, 0);
+
+        const nextWeekEnd = new Date(nextWeek);
+        nextWeekEnd.setHours(14, 30, 0, 0);
+
+        await prisma.appointment.create({
+          data: {
+            patientId: patient.id,
+            doctorId: doc1.id,
+            appointmentType: ConsultationType.VIDEO,
+            startTime: tomorrow,
+            endTime: tomorrowEnd,
+            status: 'CONFIRMED',
+            reason: 'Routine Health Checkup',
+            symptoms: 'Mild fatigue',
+          },
+        });
+
+        await prisma.appointment.create({
+          data: {
+            patientId: patient.id,
+            doctorId: doc2.id,
+            appointmentType: ConsultationType.PHYSICAL,
+            startTime: nextWeek,
+            endTime: nextWeekEnd,
+            status: 'PENDING',
+            reason: 'Follow-up Consultation',
+            symptoms: 'Blood pressure monitoring',
+          },
+        });
+      }
+    }
+  }
+
+  console.log('✅ Database seeded successfully with demo records & appointments!');
   console.log('\n📝 Sample credentials:');
   console.log('Patient: patient@curaai.com / Patient@123');
   console.log('Doctors:');
